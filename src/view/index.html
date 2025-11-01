@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DevHub</title>
+    <link rel="stylesheet" href="../style/stile.css">
+  </head>
+  <body>
+    <header class="topbar">
+              <img src="../img/image.png" style="width: 60px;" alt="user" class="user-avatar" />
+      <div class="logo"></div>
+      <nav>
+        <a href="#">Dashboard</a>
+        <a href="#">Projetos</a>
+        <a href="">Comunidade</a>
+        <a href="#">Recursos</a>
+      </nav>
+    </header>
+
+    <main class="main-container">
+      <aside class="sidebar">
+        <div class="profile">
+          <img src="../img/dante.png" alt="avatar" style="width: 60px;"/>
+          <h3>Dante sparta</h3>
+          <p>Game Developer</p>
+        </div>
+
+        <div class="stats">
+          <p><b>Qtd. Logs:</b>50</p>
+          <p><b>Total de Bugs:</b>1550</p>
+          <p><b>Horas Trabalhadas:</b>12410h</p>
+        </div>
+      </aside>
+
+      <section class="feed">
+        <div class="filters">
+          <h4>Filtros</h4>
+          <div class="filters-options">
+            <label><input type="checkbox" class="filter" value="Programação" checked /> Programação</label>
+            <label><input type="checkbox" class="filter" value="Arte 3D" checked /> Arte 3D/2D</label>
+            <label><input type="checkbox" class="filter" value="Sound Design" checked /> Sound Design</label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+        <a href="cadastro.html" class="text-white text-decoration-none">+ criar novo log</a>
+        </button>
+
+        <div id="logs-container"></div>
+      </section>
+
+      <aside class="rightbar">
+        <h4>Atividade Recente</h4>
+        <ul id="activity"></ul>
+
+        <h4>Desenvolvedores em Destaque</h4>
+        <ul>
+          <li><img src="../img/vergil.png" style="width: 30px;" /> este wey</li>
+          <li><img src="../img/scorpion.png" style="width: 40px;" /> me vale verg</li>
+        </ul>
+      </aside>
+    </main>
+
+    <script>
+      const logs = [
+        {
+          nome: "esquisofrenico",
+          avatar: "../img/master chief.png",
+          categoria: "Programação",
+          tempo: "2 horas atrás",
+          titulo: "Sistema de Inventário Implementado",
+          descricao:
+            "Finalizei a implementação do sistema de inventário do jogo. Agora os jogadores podem coletar, organizar e usar itens de forma intuitiva.",
+          horas: 8,
+          linhas: 245,
+          bugs: 12,
+          curtidas: 24,
+          comentarios: [
+            "Excelente implementação, parabéns!",
+            "Testei e está funcionando perfeitamente!"
+          ],
+        },
+        {
+          nome: "federico",
+          avatar: "../img/hornet.png",
+          categoria: "Arte 3D",
+          tempo: "5 horas atrás",
+          titulo: "Modelagem de Personagens Concluída",
+          descricao:
+            "Terminei a modelagem dos personagens principais. Agora partindo para as animações e rigging.",
+          horas: 12,
+          linhas: 0,
+          bugs: 3,
+          curtidas: 19,
+          comentarios: [
+            "Ficou muito bom!",
+            "As proporções estão ótimas!"
+          ],
+        },
+      ];
+
+      window.onload = () => {
+        const container = document.getElementById("logs-container");
+        const activity = document.getElementById("activity");
+        const filters = document.querySelectorAll(".filter");
+
+        function renderLogs() {
+          container.innerHTML = "";
+          const ativos = Array.from(filters)
+            .filter((f) => f.checked)
+            .map((f) => f.value);
+
+          logs
+            .filter((log) => ativos.includes(log.categoria))
+            .forEach((log) => {
+              const div = document.createElement("div");
+              div.className = "log";
+
+              div.innerHTML = `
+                <div class="log-header">
+                  <div class="log-info">
+                    <img src="${log.avatar}" alt="avatar">
+                    <div class="meta">
+                      <b>${log.nome}</b><br>
+                      <small>${log.tempo}</small>
+                    </div>
+                  </div>
+                  <span class="category">${log.categoria}</span>
+                </div>
+
+                <h3>${log.titulo}</h3>
+                <p>${log.descricao}</p>
+                <p>⏱️ ${log.horas}h • 💻 ${log.linhas} linhas • 🐞 ${log.bugs} bugs corrigidos</p>
+
+                <div class="log-footer">
+                  <div>
+                    <button class="btn like-btn">👍 ${log.curtidas}</button>
+                    <button class="btn comment-btn">💬 ${log.comentarios.length}</button>
+                  </div>
+                </div>
+
+                <div class="comments-section" style="display:none;">
+                  <div class="comments-list">
+                    ${log.comentarios.map(c => `<p class="comment">💬 ${c}</p>`).join("")}
+                  </div>
+                  <div class="comment-box">
+                    <input type="text" placeholder="Escreva um comentário...">
+                    <button class="btn send-comment">Enviar</button>
+                  </div>
+                </div>
+              `;
+
+              container.appendChild(div);
+
+              // Interações
+              const likeBtn = div.querySelector(".like-btn");
+              const commentBtn = div.querySelector(".comment-btn");
+              const commentsSection = div.querySelector(".comments-section");
+              const sendBtn = div.querySelector(".send-comment");
+              const input = div.querySelector("input");
+              const commentsList = div.querySelector(".comments-list");
+
+              likeBtn.addEventListener("click", () => {
+                log.curtidas++;
+                likeBtn.innerHTML = `👍 ${log.curtidas}`;
+              });
+
+              commentBtn.addEventListener("click", () => {
+                commentsSection.style.display =
+                  commentsSection.style.display === "none" ? "block" : "none";
+              });
+
+              sendBtn.addEventListener("click", () => {
+                const text = input.value.trim();
+                if (text !== "") {
+                  log.comentarios.push(text);
+
+                  const p = document.createElement("p");
+                  p.className = "comment";
+                  p.innerText = `💬 ${text}`;
+                  commentsList.appendChild(p);
+
+                  commentBtn.innerHTML = `💬 ${log.comentarios.length}`;
+                  input.value = "";
+                }
+              });
+            });
+        }
+
+        renderLogs();
+
+        filters.forEach((f) => f.addEventListener("change", renderLogs));
+
+        logs.forEach((log) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<img src="${log.avatar}" width="30"> ${log.nome} criou um novo log`;
+          activity.appendChild(li);
+        });
+
+        // Botão para criar novo log
+        document.getElementById("new-log-btn").addEventListener("click", () => {
+          const nome = prompt("Nome do desenvolvedor:");
+          if (!nome) return alert("Nome é obrigatório.");
+
+          const categoria = prompt("Categoria (Programação, Arte 3D, Sound Design):");
+          if (!categoria || !["Programação", "Arte 3D", "Sound Design"].includes(categoria)) return alert("Categoria inválida.");
+
+          const titulo = prompt("Título do log:");
+          if (!titulo) return alert("Título é obrigatório.");
+
+          const descricao = prompt("Descrição do log:");
+          if (!descricao) return alert("Descrição é obrigatória.");
+
+          const horas = parseInt(prompt("Horas trabalhadas (número):"));
+          if (isNaN(horas) || horas < 0) return alert("Horas inválidas.");
+
+          const linhas = parseInt(prompt("Linhas de código (número):"));
+          if (isNaN(linhas) || linhas < 0) return alert("Linhas inválidas.");
+
+          const bugs = parseInt(prompt("Bugs corrigidos (número):"));
+          if (isNaN(bugs) || bugs < 0) return alert("Bugs inválidos.");
+
+          // Adiciona novo log
+          const novoLog = {
+            nome,
+            avatar: `https://i.pravatar.cc/60?u=${nome}`, // avatar gerado pela URL
+            categoria,
+            tempo: "Agora",
+            titulo,
+            descricao,
+            horas,
+            linhas,
+            bugs,
+            curtidas: 0,
+            comentarios: [],
+          };
+
+          logs.unshift(novoLog); // adiciona no início
+          renderLogs();
+
+          // Atualiza atividade
+          const li = document.createElement("li");
+          li.innerHTML = `<img src="${novoLog.avatar}" width="30"> ${novoLog.nome} criou um novo log`;
+          activity.insertBefore(li, activity.firstChild);
+        });
+      };
+    </script>
+  </body>
+</html>
