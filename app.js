@@ -16,12 +16,12 @@ app.get("/", (req, res) => {
   res.send("Olá Mundo");
 });
 
-app.get("/usuarios", async (req, res) => {
+app.get("/usuario", async (req, res) => {
   const [results] = await pool.query("SELECT * FROM usuario");
   res.send(results);
 });
 
-app.get("/usuarios/:id", async (req, res) => {
+app.get("/usuario/:id", async (req, res) => {
   const { id } = req.params;
   const [results] = await pool.query(
     "SELECT * FROM usuario WHERE id=?",
@@ -30,7 +30,7 @@ app.get("/usuarios/:id", async (req, res) => {
   res.send(results);
 });
 
-app.post("/usuarios", async (req, res) => {
+app.post("/usuario", async (req, res) => {
   try {
     const { body } = req;
     const [results] = await pool.query(
@@ -49,7 +49,7 @@ app.post("/usuarios", async (req, res) => {
   }
 });
 
-app.delete("/usuarios/:id", async (req, res) => {
+app.delete("/usuario/:id", async (req, res) => {
   try {
     const { id } = req.params;
     const [results] = await pool.query(
@@ -62,279 +62,28 @@ app.delete("/usuarios/:id", async (req, res) => {
   }
 });
 
-app.put("/usuarios/:id", async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { body } = req;
-    const [results] = await pool.query(
-      "UPDATE usuario SET `nome` = ?, `idade` = ? WHERE id = ?; ",
-      [body.nome, body.idade, id]
-    );
-    res.status(200).send("Usuario atualizado", results);
-  } catch (error) {
-    console.log(error);
-  }
+app.get("/receitas", (req, res) => {
+  res.send("Olá Mundo");
 });
 
-// REGISTRO E LOGIN
-app.post("/registrar", async (req, res) => {
+app.post("/receitas",async (req, res) => {
   try {
     const { body } = req;
-    const [results] = await pool.query(
-      "INSERT INTO usuario (nome,idade, email, senha) VALUES (?,?,?,?)",
-      [body.nome, body.idade, body.email, body.senha]
+    const [receitas] = await pool.query(
+      "INSERT INTO receitas (titulo, categoria, descricao, tempo_preparo, tempo_cozimento, rendimento_porcoes, ) VALUES(?,?,?,?,?,?)"
+      [body.nome, body.idade]
     );
 
-    const [usuarioCriado] = await pool.query(
+    const [crearReceita] = await pool.query(
       "Select * from usuario WHERE id=?",
       results.insertId
     );
 
-    return res.status(201).json(usuarioCriado);
+    return res.status(201).json(crearReceita);
   } catch (error) {
     console.log(error);
   }
 });
-
-/* LOGIN */
-app.post("/login", async (req, res) => {
-  try {
-    const { body } = req;
-    const [usuario] = await pool.query(
-      "SELECT * FROM usuario WHERE email=? and senha=?",
-      [body.email, body.senha]
-    );
-
-    if (usuario.length > 0) {
-      return res.status(200).json({
-        message: "Usuario logado",
-        dados: usuario,
-      });
-    } else {
-      return res.status(404).send("Email ou senha errados!");
-    }
-  } catch (error) {
-    console.log(error);
-  }
-});
-
-// LOGS
-app.get("/logs", async (req, res) => {
-  const { query } = req;
-  const pagina = Math.max(0, (Number(query.pagina) || 1) - 1);
-  const quantidade = Math.max(1, Number(query.quantidade) || 9999);
-  const offset = pagina * quantidade;
-
-  try {
-    const [results] = await pool.query(
-`SELECT 
-      lgs.id,
-      lgs.categoria,
-      lgs.horas_trabalhadas,
-      lgs.linhas_codigo,
-      lgs.bugs_corrigidos,
-      (SELECT COUNT (*)
-      FROM
-        senai.like
-        WHERE senai.like.log_id = lgs.id) as likes,
-      (SELECT COUNT(*)
-      FROM senai.comment
-      WHERE senai.comment.id_log = lgs.id) as qnt_comments  
-      FROM
-      senai.lgs
-        ORDER BY 
-          senai.lgs.id asc 
-        LIMIT ? 
-        OFFSET ?
-        ; `,
-      
-      [quantidade, offset]
-    );
-    res.send(results);
-  } catch (error) {
-    res.status(500).send({ error: 'Erro ao buscar logs', details: error.message });
-  }
-});
-
-app.get("/logs/horas_trabalhadas/:id", async (req, res) => {
-  const { id } = req.params;
-  const { query } = req;
-
-  const pagina = Math.max(0, (Number(query.pagina) || 1) - 1);
-  const quantidade = Math.max(1, Number(query.quantidade) || 10);
-  const offset = pagina * quantidade;
-
-  try {
-    const [results] = await pool.query(
-      `SELECT 
-          lgs.id,
-          lgs.horas_trabalhadas
-       FROM senai.lgs AS lgs
-       WHERE lgs.id_user = ?
-       ORDER BY lgs.id ASC
-       LIMIT ? OFFSET ?`,
-      [id, quantidade, offset]
-    );
-
-    res.send(results);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Erro ao buscar horas trabalhadas do usuário" });
-  }
-});
-
-app.get("/logs/:id", async (req, res) => {
-  const { id } = req.params;
-  const { query } = req;
-
-  const pagina = Math.max(0, (Number(query.pagina) || 1) - 1);
-  const quantidade = Math.max(1, Number(query.quantidade) || 10);
-  const offset = pagina * quantidade;
-
-  try {
-    const [results] = await pool.query(
-      `SELECT 
-        lgs.id,
-        id_user
-        FROM senai.lgs AS lgs
-      WHERE lgs.id_user = ?
-      ORDER BY lgs.id ASC
-      LIMIT ? OFFSET ?`,
-      [id, quantidade, offset]
-    );
-    res.send(results);
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Erro ao buscar logs do usuário" });
-  }
-});
-
-app.get("/logs/bugs/:id", async (req, res) => {
-  const { id } = req.params;
-  const { query } = req;
-
-  const pagina = Math.max(0, (Number(query.pagina) || 1) - 1);
-  const quantidade = Math.max(1, Number(query.quantidade) || 10);
-  const offset = pagina * quantidade;
-
-  try {
-    const [results] = await pool.query(
-      `SELECT 
-        lgs.id,
-        id_user,
-        bugs_corrigidos
-        FROM senai.lgs AS lgs
-      WHERE lgs.id_user = ?
-      ORDER BY lgs.id ASC
-      LIMIT ? OFFSET ?`,
-      [id, quantidade, offset]
-    );
-    res.send(results);
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Erro ao buscar bugs_corrigidos do usuário" });
-  }
-});
-
-app.get("/logs/usuariosfull/:id", async (req, res) => {
-  const { id } = req.params;
-  const { query } = req;
-
-  const pagina = Math.max(0, (Number(query.pagina) || 1) - 1);
-  const quantidade = Math.max(1, Number(query.quantidade) || 10);
-  const offset = pagina * quantidade;
-
-  try {
-    const [results] = await pool.query(
-      `SELECT 
-        lgs.id,
-        id_user,
-        bugs_corrigidos,
-        horas_trabalhadas
-        FROM senai.lgs AS lgs
-      WHERE lgs.id_user = ?
-      ORDER BY lgs.id ASC
-      LIMIT ? OFFSET ?`,
-      [id, quantidade, offset]
-    );
-    res.send(results);
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Erro ao buscar bugs_corrigidos do usuário" });
-  }
-});
-
-app.post("/likes", async (req, res) => {
-  try {
-    const { body } = req;
-    const [results] = await pool.query(
-      "INSERT INTO likes(log_id, user_id) VALUES (?, ?)",
-      [body.log_id, body.user_id]
-    );
-    const [likesCriados] = await pool.query(
-      "SELECT * FROM likes WHERE id=?",
-      results.insertId
-    );
-    res.status(201).json(likesCriados);
-  } catch (error) {
-    console.log(error);
-  }
-});
-
-app.get("/likes", async (req, res) => {
-  const [results] = await pool.query("SELECT * FROM `like`");
-  res.send(results);
-});
-
-app.post("/logs", async (req, res) => {
-  try {
-    const { body } = req;
-    const [results] = await pool.query(
-      "INSERT INTO lgs(user_id, categoria, horas_trabalhadas, linhas_codigo, bugs_corrigidos) VALUES (?, ?, ?, ?, ?)",
-      [
-        body.user_id,
-        body.categoria,
-        body.horas_trabalhadas,
-        body.linhas_codigo,
-        body.bugs_corrigidos
-      ]
-    );
-    const [logCriado] = await pool.query(
-      "SELECT * FROM lgs WHERE id=?",
-      [results.insertId]
-    );
-    res.status(201).json(logCriado);
-  } catch (error) {
-    console.log(error);
-  }
-});
-
-app.delete("/likes", async (req, res) => {
-  try {
-    const { log_id, user_id} = req.query;
-    const [results] = await pool.query(
-      "DELETE FROM `like` WHERE log_id=? AND user_id=?",
-      [Number(log_id),
-      Number(user_id)]
-    );
-    res.status(200).send("like deletado!", results);
-  } catch (error) {
-    console.log(error);
-  }
-});
-
-app.post("/usuarios", async (req, res) => {
-  try {
-    const novoUsuario = await User.create(req.body);
-    res.status(201).json(novoUsuario);
-  } catch (err) {
-    res.status(400).json({ erro: err.message });
-  }
-});
-
 
 app.listen(3000, () => {
   console.log(`Servidor rodando na porta: 3000`);
